@@ -1,0 +1,17 @@
+# Build outputs and cached API docs
+dist/
+.cache/
+*.zip
+
+# Editor & OS junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Image source files (if kept outside releases)
+*.xcf
+*.psd
