@@ -4,9 +4,9 @@ Personal workspace for developing Factorio (2.1+) mods.
 
 ## Layout
 
-- `mods/` — Individual mod source folders (`mods/<mod-name>/`)
+- `mods/` — Individual mod repositories (`mods/<mod-name>/`), each an independent git repo gitignored by this workspace
 - `dist/` — Packaged release `.zip` archives (gitignored)
-- `tools/` — Helper scripts for scaffolding, checking, linking, API lookup, running, and packaging
+- `tools/` — Helper scripts for scaffolding, checking, linking, API lookup, running, and packaging (`package-mod.py` excludes `.git/`, `.github/`, `tools/`, `dev/`, `.gitignore`, etc. from release zips)
 - `.cache/factorio-api/` — Local copy of Factorio's `runtime-api.json` and `prototype-api.json` (gitignored; synced from the Steam install so sandboxed tools can query them)
 - `factorio-paths.env` — Central path configuration (Steam install now; easily switched to a standalone client later)
 - `AGENTS.md` — Antigravity agent guidelines for Factorio 2.1 modding

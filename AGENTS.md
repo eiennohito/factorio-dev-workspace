@@ -5,6 +5,7 @@ This workspace is for developing personal Factorio mods (targeting **Factorio 2.
 ## Workspace Layout & Paths
 
 - Mod sources live in `mods/<mod-name>/` (each containing `info.json`).
+- Each `mods/<mod-name>/` directory is its own independent git repository (ignored via `mods/*` in the workspace `.gitignore`). Mod-specific dev scripts belong in `mods/<mod-name>/tools/` and are excluded from release archives by `tools/package-mod.py`.
 - Packaged releases go in `dist/<name>_<version>.zip` (gitignored).
 - Central paths are configured in `factorio-paths.env` (currently pointing to the Linux Steam install at `/home/eien/.local/share/Steam/steamapps/common/Factorio` and user data at `/home/eien/.factorio`). Never hardcode Factorio paths in scripts — source `factorio-paths.env`.
 - Local copies of Factorio's `runtime-api.json` and `prototype-api.json` are cached in `.cache/factorio-api/` (refreshed via `./tools/sync-api-docs.sh`).

@@ -8,6 +8,7 @@ Usage:
 import argparse
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -27,6 +28,7 @@ def main():
     parser.add_argument("--settings", action="store_true", help="Include settings.lua")
     parser.add_argument("--no-data", action="store_true", help="Skip data.lua")
     parser.add_argument("--no-control", action="store_true", help="Skip control.lua")
+    parser.add_argument("--no-git", action="store_true", help="Do not run git init in the new mod directory")
     args = parser.parse_args()
 
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.name):
@@ -102,6 +104,29 @@ def main():
             "end)\n",
             encoding="utf-8",
         )
+
+    (mod_dir / ".gitignore").write_text(
+        "# Build / archive outputs\n"
+        "*.zip\n\n"
+        "# Python / dev tool caches\n"
+        "__pycache__/\n"
+        "*.pyc\n\n"
+        "# Image source files\n"
+        "*.xcf\n"
+        "*.psd\n\n"
+        "# Editor & OS junk\n"
+        ".DS_Store\n"
+        "Thumbs.db\n"
+        "*.swp\n"
+        "*.swo\n"
+        "*~\n"
+        ".vscode/\n"
+        ".idea/\n",
+        encoding="utf-8",
+    )
+
+    if not args.no_git:
+        subprocess.run(["git", "init"], cwd=mod_dir, check=True)
 
     print(f"Created mod scaffold at {mod_dir}")
     print(f"Next: ./tools/link-mod.sh {args.name}")

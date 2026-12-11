@@ -15,9 +15,9 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 MODS_DIR = WORKSPACE_ROOT / "mods"
 DIST_DIR = WORKSPACE_ROOT / "dist"
 
-EXCLUDED_DIRS = {".git", ".vscode", ".idea", "__pycache__"}
+EXCLUDED_DIRS = {".git", ".github", ".vscode", ".idea", "__pycache__", "tools", "dev"}
 EXCLUDED_SUFFIXES = {".xcf", ".psd", ".swp", ".swo", ".zip"}
-EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", ".gitignore"}
+EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", ".gitignore", ".gitattributes"}
 
 
 def main():

@@ -2,6 +2,8 @@
 dist/
 .cache/
 *.zip
+__pycache__/
+*.pyc
 
 # Editor & OS junk
 .DS_Store
@@ -15,3 +17,7 @@ Thumbs.db
 # Image source files (if kept outside releases)
 *.xcf
 *.psd
+
+# Individual mods are independent git repositories
+mods/*
+!mods/.gitkeep
