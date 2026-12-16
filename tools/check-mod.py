@@ -91,7 +91,7 @@ def check_lua_files(mod_dir: Path, errors: list, warnings: list):
             errors.append(f"Lua syntax error in {rel}: {msg}")
 
         # Factorio 2.0+ pitfall check in control-stage files
-        if lua_file.name == "control.lua" or "scripts" in rel.parts:
+        if lua_file.name == "control.lua" or "scripts" in rel.parts or "tests" in rel.parts:
             text = lua_file.read_text(encoding="utf-8", errors="replace")
             for idx, line in enumerate(text.splitlines(), 1):
                 stripped = line.lstrip()
