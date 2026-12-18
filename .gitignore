@@ -1,9 +1,16 @@
-# Build outputs and cached API docs
+# Build outputs, runtime installs, and cached API docs
 dist/
+runtime/
 .cache/
 *.zip
 __pycache__/
 *.pyc
+
+# Local secrets & overrides
+factorio-credentials.env
+factorio-paths.local.env
+*.local.env
+*.secrets.env
 
 # Editor & OS junk
 .DS_Store

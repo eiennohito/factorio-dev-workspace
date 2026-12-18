@@ -7,18 +7,33 @@ source "${SCRIPT_DIR}/../factorio-paths.env"
 usage() {
   cat <<EOF
 Usage:
-  $(basename "$0") <mod-name>            Symlink mods/<mod-name> into Factorio's mods directory
-  $(basename "$0") --unlink <mod-name>   Remove symlink from Factorio's mods directory
-  $(basename "$0") --list                List workspace symlinks in Factorio's mods directory
+  $(basename "$0") [--profile <name>] <mod-name>            Symlink mods/<mod-name> into Factorio's mods directory
+  $(basename "$0") [--profile <name>] --unlink <mod-name>   Remove symlink from Factorio's mods directory
+  $(basename "$0") [--profile <name>] --list                List workspace symlinks in Factorio's mods directory
 EOF
 }
+
+PROFILE=""
+if [[ "${1:-}" == "--profile" ]]; then
+  if [[ $# -lt 2 ]]; then
+    echo "Error: --profile requires a profile name." >&2
+    exit 1
+  fi
+  PROFILE="$2"
+  shift 2
+  if [[ ! "${PROFILE}" =~ ^[a-zA-Z0-9._-]+$ || "${PROFILE}" == "." || "${PROFILE}" == ".." ]]; then
+    echo "Error: Invalid profile name '${PROFILE}'." >&2
+    exit 1
+  fi
+  TARGET_MODS_DIR="${FACTORIO_PROFILES_DIR}/${PROFILE}/mods"
+else
+  TARGET_MODS_DIR="${FACTORIO_MODS_DIR}"
+fi
 
 if [[ $# -lt 1 ]]; then
   usage
   exit 1
 fi
-
-mkdir -p "${FACTORIO_MODS_DIR}"
 
 case "$1" in
   -h|--help)
@@ -26,9 +41,10 @@ case "$1" in
     exit 0
     ;;
   --list)
-    echo "Workspace symlinks in ${FACTORIO_MODS_DIR}:"
+    mkdir -p "${TARGET_MODS_DIR}"
+    echo "Workspace symlinks in ${TARGET_MODS_DIR}:"
     found=0
-    for entry in "${FACTORIO_MODS_DIR}"/*; do
+    for entry in "${TARGET_MODS_DIR}"/*; do
       if [[ -L "${entry}" ]]; then
         target="$(readlink -f "${entry}")"
         if [[ "${target}" == "${MODS_WORKSPACE_DIR}/"* ]]; then
@@ -48,7 +64,7 @@ case "$1" in
       exit 1
     fi
     MOD_NAME="$2"
-    DEST="${FACTORIO_MODS_DIR}/${MOD_NAME}"
+    DEST="${TARGET_MODS_DIR}/${MOD_NAME}"
     if [[ -L "${DEST}" ]]; then
       rm "${DEST}"
       echo "Unlinked ${DEST}"
@@ -59,9 +75,10 @@ case "$1" in
     exit 0
     ;;
   *)
+    mkdir -p "${TARGET_MODS_DIR}"
     MOD_NAME="$1"
     SRC="${MODS_WORKSPACE_DIR}/${MOD_NAME}"
-    DEST="${FACTORIO_MODS_DIR}/${MOD_NAME}"
+    DEST="${TARGET_MODS_DIR}/${MOD_NAME}"
     if [[ ! -d "${SRC}" || ! -f "${SRC}/info.json" ]]; then
       echo "Error: ${SRC} is not a valid mod directory (missing info.json)." >&2
       exit 1

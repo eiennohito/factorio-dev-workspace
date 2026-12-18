@@ -1,13 +1,20 @@
 # Factorio Mod Development Workspace Rules
 
-This workspace is for developing personal Factorio mods (targeting **Factorio 2.1+**).
+This workspace is for developing personal Factorio mods (targeting the **`experimental` channel, Factorio 2.1+** by default).
 
 ## Workspace Layout & Paths
 
 - Mod sources live in `mods/<mod-name>/` (each containing `info.json`).
 - Each `mods/<mod-name>/` directory is its own independent git repository (ignored via `mods/*` in the workspace `.gitignore`). Mod-specific dev scripts belong in `mods/<mod-name>/tools/` and are excluded from release archives by `tools/package-mod.py`.
 - Packaged releases go in `dist/<name>_<version>.zip` (gitignored).
-- Central paths are configured in `factorio-paths.env` (currently pointing to the Linux Steam install at `/home/eien/.local/share/Steam/steamapps/common/Factorio` and user data at `/home/eien/.factorio`). Never hardcode Factorio paths in scripts — source `factorio-paths.env`.
+- Central paths are configured in `factorio-paths.env` (defaulting to `FACTORIO_DEFAULT_CHANNEL="experimental"` and `DEFAULT_FACTORIO_VERSION="2.1"`, with optional gitignored overrides in `factorio-paths.local.env`). Never hardcode Factorio paths in scripts — source `factorio-paths.env` (or import `tools/factorio_env.py`).
+- Standalone Factorio installs and user data live in gitignored `runtime/`:
+  - `runtime/current` -> active standalone install under `runtime/versions/` (managed via `./tools/factorio-install.py`; `./tools/factorio-install.py install --use` installs/updates to the default `experimental` release).
+  - `runtime/profiles/<name>/` -> persistent user-data profiles (preserving saves and sprite/prototype caches).
+  - `runtime/runs/` -> isolated ephemeral test runs (auto-GC'd by TTL/count).
+  - `runtime/mod-cache/` -> cached Mod Portal / imported `.zip` archives.
+- Steam paths (`STEAM_FACTORIO_*` in `factorio-paths.env`) are preserved as **read-only** debugging references; use `./tools/steam-interop.py` to inspect or import Steam saves/mods/settings into standalone profiles.
+- Factorio.com credentials live in gitignored `factorio-credentials.env` (`chmod 600`; template in `factorio-credentials.env.example`). Never read, print, or commit secret values.
 - Local copies of Factorio's `runtime-api.json` and `prototype-api.json` are cached in `.cache/factorio-api/` (refreshed via `./tools/sync-api-docs.sh`).
 
 ## Factorio 2.1 Modding Rules
@@ -37,5 +44,6 @@ This workspace is for developing personal Factorio mods (targeting **Factorio 2.
 ## Verification Workflow
 
 - After editing any mod files, run `./tools/check-mod.py <mod-name>` to validate `info.json`, Lua syntax, locale `.cfg` files, and common 2.0+ pitfalls.
-- To test in Factorio, symlink the mod with `./tools/link-mod.sh <mod-name>` and run `./tools/run-factorio.sh --check-data` (or launch Factorio and inspect `./tools/run-factorio.sh --log`).
+- To test in a persistent standalone profile, symlink the mod with `./tools/link-mod.sh [--profile <name>] <mod-name>` and run `./tools/run-factorio.sh [--profile <name>] --check-data` (or launch Factorio and inspect `./tools/run-factorio.sh [--profile <name>] --log`).
+- To test isolated mod combinations cleanly (e.g. base-only vs Space Age + dependencies), use an auto-GC'd ephemeral run: `./tools/run-factorio.sh --temp-run --with-mod <mod-name> [--base-only] --check-data` (and inspect with `--log --last-run`).
 - Never commit or push changes unless explicitly asked by the user.

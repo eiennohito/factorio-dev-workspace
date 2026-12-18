@@ -27,6 +27,9 @@ def find_api_file(filename: str) -> Path:
         candidate = Path(docs_dir) / filename
         if candidate.is_file():
             return candidate
+    standalone_docs = WORKSPACE_ROOT / "runtime" / "current" / "doc-html" / filename
+    if standalone_docs.is_file():
+        return standalone_docs
     fallback = Path("/home/eien/.local/share/Steam/steamapps/common/Factorio/doc-html") / filename
     if fallback.is_file():
         return fallback
