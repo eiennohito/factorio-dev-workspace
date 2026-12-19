@@ -7,28 +7,49 @@ source "${SCRIPT_DIR}/../factorio-paths.env"
 usage() {
   cat <<EOF
 Usage:
-  $(basename "$0") [--profile <name>] <mod-name>            Symlink mods/<mod-name> into Factorio's mods directory
-  $(basename "$0") [--profile <name>] --unlink <mod-name>   Remove symlink from Factorio's mods directory
-  $(basename "$0") [--profile <name>] --list                List workspace symlinks in Factorio's mods directory
+  $(basename "$0") [--profile <name> | --steam] <mod-name>            Symlink mods/<mod-name> into Factorio's mods directory
+  $(basename "$0") [--profile <name> | --steam] --unlink <mod-name>   Remove symlink from Factorio's mods directory
+  $(basename "$0") [--profile <name> | --steam] --list                List workspace symlinks in Factorio's mods directory
 EOF
 }
 
 PROFILE=""
-if [[ "${1:-}" == "--profile" ]]; then
-  if [[ $# -lt 2 ]]; then
-    echo "Error: --profile requires a profile name." >&2
-    exit 1
-  fi
-  PROFILE="$2"
-  shift 2
-  if [[ ! "${PROFILE}" =~ ^[a-zA-Z0-9._-]+$ || "${PROFILE}" == "." || "${PROFILE}" == ".." ]]; then
-    echo "Error: Invalid profile name '${PROFILE}'." >&2
-    exit 1
-  fi
-  TARGET_MODS_DIR="${FACTORIO_PROFILES_DIR}/${PROFILE}/mods"
-else
-  TARGET_MODS_DIR="${FACTORIO_MODS_DIR}"
-fi
+USE_STEAM=0
+TARGET_MODS_DIR="${FACTORIO_MODS_DIR}"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --profile)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --profile requires a profile name." >&2
+        exit 1
+      fi
+      if [[ ${USE_STEAM} -eq 1 ]]; then
+        echo "Error: --profile and --steam are mutually exclusive." >&2
+        exit 1
+      fi
+      PROFILE="$2"
+      shift 2
+      if [[ ! "${PROFILE}" =~ ^[a-zA-Z0-9._-]+$ || "${PROFILE}" == "." || "${PROFILE}" == ".." ]]; then
+        echo "Error: Invalid profile name '${PROFILE}'." >&2
+        exit 1
+      fi
+      TARGET_MODS_DIR="${FACTORIO_PROFILES_DIR}/${PROFILE}/mods"
+      ;;
+    --steam)
+      if [[ -n "${PROFILE}" ]]; then
+        echo "Error: --profile and --steam are mutually exclusive." >&2
+        exit 1
+      fi
+      USE_STEAM=1
+      TARGET_MODS_DIR="${STEAM_FACTORIO_MODS_DIR}"
+      shift
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
 
 if [[ $# -lt 1 ]]; then
   usage

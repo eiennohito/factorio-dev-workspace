@@ -43,7 +43,18 @@ This workspace is for developing personal Factorio mods (targeting the **`experi
 
 ## Verification Workflow
 
-- After editing any mod files, run `./tools/check-mod.py <mod-name>` to validate `info.json`, Lua syntax, locale `.cfg` files, and common 2.0+ pitfalls.
+- After editing any mod files, run `./tools/check-mod.py <mod-name>` to validate `info.json`, Lua syntax, locale `.cfg` files, bytecode globals, and (when `lua-language-server` is installed) Factorio 2.1 LuaCATS types generated from `.cache/factorio-api/runtime-api.json` (`./tools/sync-api-docs.sh` refreshes both docs and stubs; pass `--strict` to fail on type warnings).
 - To test in a persistent standalone profile, symlink the mod with `./tools/link-mod.sh [--profile <name>] <mod-name>` and run `./tools/run-factorio.sh [--profile <name>] --check-data` (or launch Factorio and inspect `./tools/run-factorio.sh [--profile <name>] --log`).
 - To test isolated mod combinations cleanly (e.g. base-only vs Space Age + dependencies), use an auto-GC'd ephemeral run: `./tools/run-factorio.sh --temp-run --with-mod <mod-name> [--base-only] --check-data` (and inspect with `--log --last-run`).
+- For mods with a `tests/smoke.lua` suite, run headless runtime smoke tests with `./tools/test-mod.py <mod-name> [--profile <name> --save <save>]`.
 - Never commit or push changes unless explicitly asked by the user.
+
+## Release & Versioning Workflow
+
+- Regular development commits are **not** releases: do not finalize version numbers or `changelog.txt` release dates during normal dev commits, and avoid labeling dev commits with finalized release versions.
+- A real release (pushing to the Mod Portal) is a **2-commit** sequence:
+  1. Version finalization (`info.json`) + changelog finalization (`changelog.txt`) + commit
+  2. Git tagging the release commit
+  3. Upload/publish to the Mod Portal (`./tools/mod-portal.py`)
+  4. Version bump (`info.json`) for the next dev cycle + commit
+- Never commit, tag, push, or upload unless explicitly asked by the user.

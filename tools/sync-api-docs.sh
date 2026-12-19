@@ -82,5 +82,7 @@ cp "${DOCS_DIR}/prototype-api.json" "${API_CACHE_DIR}/prototype-api.json"
 VERSION="$("${BIN_PATH}" --version 2>/dev/null | head -n 1 || echo "unknown")"
 printf '%s\n' "${VERSION}" > "${API_CACHE_DIR}/VERSION"
 
+python3 "${SCRIPT_DIR}/gen-lua-stubs.py"
+
 echo "Synced Factorio API docs to ${API_CACHE_DIR}"
 echo "Factorio ${VERSION}"

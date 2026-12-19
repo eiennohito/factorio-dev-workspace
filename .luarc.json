@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.2",
+  "runtime.path": [
+    "?.lua",
+    "?/init.lua"
+  ],
+  "workspace.library": [
+    ".cache/factorio-api/stubs"
+  ],
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": [
+    ".git",
+    "runtime",
+    "dist",
+    ".cache",
+    "tools"
+  ],
+  "diagnostics.disable": [
+    "lowercase-global",
+    "unused-local",
+    "unused-vararg",
+    "trailing-space"
+  ],
+  "diagnostics.severity": {
+    "undefined-global": "Error",
+    "undefined-field": "Warning",
+    "param-type-mismatch": "Warning",
+    "assign-type-mismatch": "Warning",
+    "return-type-mismatch": "Warning",
+    "need-check-nil": "Warning",
+    "cast-local-type": "Warning",
+    "missing-parameter": "Warning"
+  }
+}
