@@ -6,7 +6,8 @@ Usage:
   ./tools/mod-portal.py download <mod-spec>... [--with-deps] [--profile <name>] [--dest <dir>]
   ./tools/mod-portal.py download --from-mod-list <mod-list.json> [--with-deps] [--profile <name>]
   ./tools/mod-portal.py upload <mod-name-or-zip> [--package] [--dry-run]
-  ./tools/mod-portal.py publish <mod-name-or-zip> [--package] [--dry-run]
+  ./tools/mod-portal.py publish <mod-name-or-zip> [--package] [--description-file FILE] [--category CAT] [--license LIC] [--source-url URL] [--dry-run]
+  ./tools/mod-portal.py edit-details <mod-name> [--title T] [--summary S] [--description-file FILE] [--category CAT] [--license LIC] [--homepage URL] [--source-url URL] [--tag TAG]... [--dry-run]
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ MOD_PORTAL_BASE = "https://mods.factorio.com"
 MOD_PORTAL_API = f"{MOD_PORTAL_BASE}/api/mods"
 INIT_UPLOAD_URL = f"{MOD_PORTAL_BASE}/api/v2/mods/releases/init_upload"
 INIT_PUBLISH_URL = f"{MOD_PORTAL_BASE}/api/v2/mods/init_publish"
+EDIT_DETAILS_URL = f"{MOD_PORTAL_BASE}/api/v2/mods/edit_details"
 
 DEP_RE = re.compile(r"^\s*(\(\?\)|\?|!|~)?\s*([a-zA-Z0-9_-]+)(?:\s*([<>=]+)\s*(\S+))?\s*$")
 
@@ -304,10 +306,14 @@ def cmd_download(args, paths: dict[str, str]) -> None:
     print(f"Done: {len(downloaded_files)} mod archive(s) ready in {cache_dir}.")
 
 
-def _encode_multipart(fields: dict[str, str], files: dict[str, tuple[str, bytes]]) -> tuple[bytes, str]:
+def _encode_multipart(
+    fields: dict[str, str] | list[tuple[str, str]],
+    files: dict[str, tuple[str, bytes]],
+) -> tuple[bytes, str]:
     boundary = f"----FactorioWorkspace{uuid.uuid4().hex}"
     chunks: list[bytes] = []
-    for k, v in fields.items():
+    field_items = fields.items() if isinstance(fields, dict) else fields
+    for k, v in field_items:
         chunks.append(f"--{boundary}\r\n".encode("utf-8"))
         chunks.append(
             f'Content-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8")
@@ -362,10 +368,27 @@ def _resolve_upload_target(target: str, paths: dict[str, str], do_package: bool)
     return mod_name, zip_path
 
 
-def _upload_via_portal_v2(init_url: str, mod_name: str, zip_path: Path, api_key: str, dry_run: bool) -> None:
+def _print_fields_summary(fields: list[tuple[str, str]]) -> None:
+    for k, v in fields:
+        if k in ("description", "faq"):
+            print(f"Field {k}:   <{len(v)} chars>")
+        else:
+            print(f"Field {k}:   {v}")
+
+
+def _upload_via_portal_v2(
+    init_url: str,
+    mod_name: str,
+    zip_path: Path,
+    api_key: str,
+    dry_run: bool,
+    extra_fields: list[tuple[str, str]] | None = None,
+) -> None:
     print(f"Target mod: {mod_name}")
     print(f"Archive:    {zip_path} ({format_bytes(zip_path.stat().st_size)})")
     print(f"Endpoint:   {init_url}")
+    if extra_fields:
+        _print_fields_summary(extra_fields)
     if dry_run:
         print("[dry-run] Skipping Mod Portal network upload.")
         return
@@ -400,7 +423,7 @@ def _upload_via_portal_v2(init_url: str, mod_name: str, zip_path: Path, api_key:
         sys.exit(1)
 
     zip_bytes = zip_path.read_bytes()
-    body2, ctype2 = _encode_multipart({}, {"file": (zip_path.name, zip_bytes)})
+    body2, ctype2 = _encode_multipart(extra_fields or [], {"file": (zip_path.name, zip_bytes)})
     req2 = urllib.request.Request(
         upload_url,
         data=body2,
@@ -425,14 +448,91 @@ def _upload_via_portal_v2(init_url: str, mod_name: str, zip_path: Path, api_key:
         sys.exit(1)
 
 
+def _read_description_file(desc_path: str) -> str:
+    p = Path(desc_path).expanduser().resolve()
+    if not p.is_file():
+        print(f"Error: description file not found: {p}", file=sys.stderr)
+        sys.exit(1)
+    return p.read_text(encoding="utf-8")
+
+
 def cmd_upload(args, paths: dict[str, str], publish: bool = False) -> None:
     mod_name, zip_path = _resolve_upload_target(args.target, paths, do_package=args.package)
+    extra_fields: list[tuple[str, str]] = []
+    if publish:
+        if args.description_file:
+            extra_fields.append(("description", _read_description_file(args.description_file)))
+        if args.category:
+            extra_fields.append(("category", args.category))
+        if args.license:
+            extra_fields.append(("license", args.license))
+        if args.source_url:
+            extra_fields.append(("source_url", args.source_url))
     if args.dry_run:
         api_key = "DRY_RUN"
     else:
         api_key = require_mod_portal_api_key(paths)
     url = INIT_PUBLISH_URL if publish else INIT_UPLOAD_URL
-    _upload_via_portal_v2(url, mod_name, zip_path, api_key, dry_run=args.dry_run)
+    _upload_via_portal_v2(
+        url, mod_name, zip_path, api_key, dry_run=args.dry_run, extra_fields=extra_fields
+    )
+
+
+def cmd_edit_details(args, paths: dict[str, str]) -> None:
+    fields: list[tuple[str, str]] = [("mod", args.mod)]
+    if args.title is not None:
+        fields.append(("title", args.title))
+    if args.summary is not None:
+        fields.append(("summary", args.summary))
+    if args.description_file:
+        fields.append(("description", _read_description_file(args.description_file)))
+    if args.category is not None:
+        fields.append(("category", args.category))
+    if args.license is not None:
+        fields.append(("license", args.license))
+    if args.homepage is not None:
+        fields.append(("homepage", args.homepage))
+    if args.source_url is not None:
+        fields.append(("source_url", args.source_url))
+    for tag in args.tag or []:
+        fields.append(("tags", tag))
+
+    if len(fields) == 1:
+        print("Error: Specify at least one field to update.", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Target mod: {args.mod}")
+    print(f"Endpoint:   {EDIT_DETAILS_URL}")
+    _print_fields_summary(fields[1:])
+    if args.dry_run:
+        print("[dry-run] Skipping Mod Portal edit_details request.")
+        return
+
+    api_key = require_mod_portal_api_key(paths)
+    body, ctype = _encode_multipart(fields, {})
+    req = urllib.request.Request(
+        EDIT_DETAILS_URL,
+        data=body,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": ctype,
+            "User-Agent": "factorio-mod-workspace/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            resp_text = resp.read().decode("utf-8", errors="replace")
+            print(f"Details updated (HTTP {resp.status}): {resp_text}")
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        msg = redact_secrets(f"HTTP {e.code} {e.reason}: {err_body}", [api_key])
+        print(f"Error editing details: {msg}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        msg = redact_secrets(str(e), [api_key])
+        print(f"Error editing details: {msg}", file=sys.stderr)
+        sys.exit(1)
 
 
 def main() -> None:
@@ -465,7 +565,23 @@ def main() -> None:
     p_pub = sub.add_parser("publish", help="Publish a brand-new mod to the Mod Portal")
     p_pub.add_argument("target", help="Workspace mod name or path to packaged .zip")
     p_pub.add_argument("--package", action="store_true", help="Run package-mod.py before publishing")
+    p_pub.add_argument("--description-file", help="Path to Markdown description file")
+    p_pub.add_argument("--category", help="Mod Portal category enum (e.g. content, utilities)")
+    p_pub.add_argument("--license", help="Mod Portal license enum (e.g. default_mit)")
+    p_pub.add_argument("--source-url", help="Source repository URL")
     p_pub.add_argument("--dry-run", action="store_true", help="Validate without publishing")
+
+    p_edit = sub.add_parser("edit-details", help="Edit details of an existing mod on the Mod Portal")
+    p_edit.add_argument("mod", help="Mod name")
+    p_edit.add_argument("--title", help="Display title")
+    p_edit.add_argument("--summary", help="Short summary")
+    p_edit.add_argument("--description-file", help="Path to Markdown description file")
+    p_edit.add_argument("--category", help="Mod Portal category enum")
+    p_edit.add_argument("--license", help="Mod Portal license enum")
+    p_edit.add_argument("--homepage", help="Homepage URL")
+    p_edit.add_argument("--source-url", help="Source repository URL")
+    p_edit.add_argument("--tag", action="append", help="Tag enum (repeatable)")
+    p_edit.add_argument("--dry-run", action="store_true", help="Validate without updating")
 
     args = parser.parse_args()
     paths = load_paths()
@@ -480,6 +596,8 @@ def main() -> None:
         cmd_upload(args, paths, publish=False)
     elif args.cmd == "publish":
         cmd_upload(args, paths, publish=True)
+    elif args.cmd == "edit-details":
+        cmd_edit_details(args, paths)
 
 
 if __name__ == "__main__":
