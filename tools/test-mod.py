@@ -34,6 +34,7 @@ from factorio_env import (
     validate_profile_name,
     write_run_config,
 )
+from factorio_virtual import low_priority_prefix, lower_process_priority
 
 DLC_MODS = ("elevated-rails", "quality", "space-age")
 BUILTIN_MODS = {"core", "base", *DLC_MODS}
@@ -251,6 +252,7 @@ def main() -> None:
     parser.add_argument("--keep", action="store_true", help="Keep temporary run directory on pass")
     args = parser.parse_args()
 
+    lower_process_priority()
     paths = load_paths()
     ws_mod_dir = Path(paths["MODS_WORKSPACE_DIR"]) / args.mod
     smoke_file = ws_mod_dir / "tests" / "smoke.lua"
@@ -305,7 +307,9 @@ def main() -> None:
             shutil.copy2(src_save, save_path)
         else:
             save_path = run_dir / "saves" / "smoke-create.zip"
+            prio_prefix = low_priority_prefix()
             create_cmd = [
+                *prio_prefix,
                 str(factorio_bin),
                 "-c",
                 str(config_ini),
@@ -324,6 +328,7 @@ def main() -> None:
                 sys.exit(1)
 
         bench_cmd = [
+            *low_priority_prefix(),
             str(factorio_bin),
             "-c",
             str(config_ini),
@@ -335,6 +340,8 @@ def main() -> None:
             str(args.ticks),
             "--benchmark-runs",
             "1",
+            "--disable-migration-window",
+            "--nogamepad",
             "--disable-audio",
         ]
         res_bench = subprocess.run(bench_cmd, capture_output=True, text=True)

@@ -40,6 +40,7 @@ This workspace is for developing personal Factorio mods (targeting the **`experi
 - Guard entity/object handles with `if entity and entity.valid then ... end` before accessing properties across ticks.
 - Keep `on_tick` / `on_nth_tick` handlers lightweight; prefer event-driven logic (`on_built_entity`, `on_entity_died`, `on_player_mined_entity`, etc.).
 - Put all user-facing strings in `locale/en/<mod-name>.cfg` (UTF-8 without BOM) using localized string tables `{"section.key", arg1}` rather than hardcoded English strings.
+- When adding translations (`ru`, `ja`, etc.), inspect vanilla (`$FACTORIO_DATA_DIR/{core,base}/locale/<lang>/`) and cached companion/overhaul `.zip` locales (`runtime/mod-cache/`) so shared item, tier, pump, and valve terms stay consistent with existing mods.
 
 ## Verification Workflow
 
@@ -47,6 +48,7 @@ This workspace is for developing personal Factorio mods (targeting the **`experi
 - To test in a persistent standalone profile, symlink the mod with `./tools/link-mod.sh [--profile <name>] <mod-name>` and run `./tools/run-factorio.sh [--profile <name>] --check-data` (or launch Factorio and inspect `./tools/run-factorio.sh [--profile <name>] --log`).
 - To test isolated mod combinations cleanly (e.g. base-only vs Space Age + dependencies), use an auto-GC'd ephemeral run: `./tools/run-factorio.sh --temp-run --with-mod <mod-name> [--base-only] --check-data` (and inspect with `--log --last-run`).
 - For mods with a `tests/smoke.lua` suite, run headless runtime smoke tests with `./tools/test-mod.py <mod-name> [--profile <name> --save <save>]`.
+- For automated graphical runs (screenshots, visual checks), use `tools/factorio_virtual.py` (`run_factorio_offscreen`, `write_empty_scenario`, `append_virtual_graphics_config`) so Factorio runs off-screen in an isolated low-priority `kwin_wayland --virtual --xwayland` session without touching the desktop or triggering freeplay/migration prompts.
 - Never commit or push changes unless explicitly asked by the user.
 
 ## Release & Versioning Workflow
