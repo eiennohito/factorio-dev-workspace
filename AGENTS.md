@@ -61,4 +61,5 @@ This workspace is for developing personal Factorio mods (targeting the **`experi
   2. Git tagging the release commit
   3. Upload/publish to the Mod Portal (`./tools/mod-portal.py`)
   4. Version bump (`info.json`) for the next dev cycle + commit
+- Keep Mod Portal-facing content (`dev/mod-portal.md`, `info.json`, `changelog.txt`) free of references to the workspace layout, `factorio-dev-workspace`, or `workspace-test-harness`.
 - Never commit, tag, push, or upload unless explicitly asked by the user.
