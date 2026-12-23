@@ -82,6 +82,13 @@ def resolve_mod_source(
         info = read_mod_info(ws_mod)
         return str((info or {}).get("name") or spec), ws_mod.resolve()
 
+    dev_mod_dir = paths.get("DEV_MODS_WORKSPACE_DIR")
+    if dev_mod_dir:
+        dev_mod = Path(dev_mod_dir) / spec
+        if dev_mod.is_dir() and (dev_mod / "info.json").is_file():
+            info = read_mod_info(dev_mod)
+            return str((info or {}).get("name") or spec), dev_mod.resolve()
+
     cache_dir = Path(paths["FACTORIO_MOD_CACHE_DIR"])
     if (cache_dir / spec).is_file():
         info = read_mod_info(cache_dir / spec)

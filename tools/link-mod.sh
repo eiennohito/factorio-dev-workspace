@@ -68,7 +68,7 @@ case "$1" in
     for entry in "${TARGET_MODS_DIR}"/*; do
       if [[ -L "${entry}" ]]; then
         target="$(readlink -f "${entry}")"
-        if [[ "${target}" == "${MODS_WORKSPACE_DIR}/"* ]]; then
+        if [[ "${target}" == "${MODS_WORKSPACE_DIR}/"* || "${target}" == "${DEV_MODS_WORKSPACE_DIR}/"* ]]; then
           printf '  %s -> %s\n' "$(basename "${entry}")" "${target}"
           found=1
         fi
@@ -99,9 +99,12 @@ case "$1" in
     mkdir -p "${TARGET_MODS_DIR}"
     MOD_NAME="$1"
     SRC="${MODS_WORKSPACE_DIR}/${MOD_NAME}"
+    if [[ ! -d "${SRC}" || ! -f "${SRC}/info.json" ]]; then
+      SRC="${DEV_MODS_WORKSPACE_DIR}/${MOD_NAME}"
+    fi
     DEST="${TARGET_MODS_DIR}/${MOD_NAME}"
     if [[ ! -d "${SRC}" || ! -f "${SRC}/info.json" ]]; then
-      echo "Error: ${SRC} is not a valid mod directory (missing info.json)." >&2
+      echo "Error: ${MOD_NAME} is not a valid mod directory in mods/ or dev-mods/ (missing info.json)." >&2
       exit 1
     fi
     if [[ -e "${DEST}" && ! -L "${DEST}" ]]; then

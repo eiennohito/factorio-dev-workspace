@@ -5,6 +5,7 @@ This workspace is for developing personal Factorio mods (targeting the **`experi
 ## Workspace Layout & Paths
 
 - Mod sources live in `mods/<mod-name>/` (each containing `info.json`).
+- Workspace-owned non-portal dev mods (such as `dev-mods/workspace-test-harness/`) live in `dev-mods/` and are tracked in the workspace root repo. `link-mod.sh`, `check-mod.py`, `run-factorio.py`, and `test-mod.py` resolve them automatically.
 - Each `mods/<mod-name>/` directory is its own independent git repository (ignored via `mods/*` in the workspace `.gitignore`). Mod-specific dev scripts belong in `mods/<mod-name>/tools/` and are excluded from release archives by `tools/package-mod.py`.
 - Packaged releases go in `dist/<name>_<version>.zip` (gitignored).
 - Central paths are configured in `factorio-paths.env` (defaulting to `FACTORIO_DEFAULT_CHANNEL="experimental"` and `DEFAULT_FACTORIO_VERSION="2.1"`, with optional gitignored overrides in `factorio-paths.local.env`). Never hardcode Factorio paths in scripts — source `factorio-paths.env` (or import `tools/factorio_env.py`).
@@ -47,14 +48,15 @@ This workspace is for developing personal Factorio mods (targeting the **`experi
 - After editing any mod files, run `./tools/check-mod.py <mod-name>` to validate `info.json`, Lua syntax, locale `.cfg` files, bytecode globals, and (when `lua-language-server` is installed) Factorio 2.1 LuaCATS types generated from `.cache/factorio-api/runtime-api.json` (`./tools/sync-api-docs.sh` refreshes both docs and stubs; pass `--strict` to fail on type warnings).
 - To test in a persistent standalone profile, symlink the mod with `./tools/link-mod.sh [--profile <name>] <mod-name>` and run `./tools/run-factorio.sh [--profile <name>] --check-data` (or launch Factorio and inspect `./tools/run-factorio.sh [--profile <name>] --log`).
 - To test isolated mod combinations cleanly (e.g. base-only vs Space Age + dependencies), use an auto-GC'd ephemeral run: `./tools/run-factorio.sh --temp-run --with-mod <mod-name> [--base-only] --check-data` (and inspect with `--log --last-run`).
-- For mods with a `tests/smoke.lua` suite, run headless runtime smoke tests with `./tools/test-mod.py <mod-name> [--profile <name> --save <save>]`.
+- Run headless runtime tests with `./tools/test-mod.py <mod-name> [--profile <name> | --all-profiles | --filter <substr> | --save <save>]` (use `--list-profiles` to inspect profiles). See `dev-mods/workspace-test-harness/README.md` when writing or configuring tests.
 - For automated graphical runs (screenshots, visual checks), use `tools/factorio_virtual.py` (`run_factorio_offscreen`, `write_empty_scenario`, `append_virtual_graphics_config`) so Factorio runs off-screen in an isolated low-priority `kwin_wayland --virtual --xwayland` session without touching the desktop or triggering freeplay/migration prompts.
 - Never commit or push changes unless explicitly asked by the user.
 
 ## Release & Versioning Workflow
 
 - Regular development commits are **not** releases: do not finalize version numbers or `changelog.txt` release dates during normal dev commits, and avoid labeling dev commits with finalized release versions.
-- A real release (pushing to the Mod Portal) is a **2-commit** sequence:
+- A real release (pushing to the Mod Portal) follows this sequence:
+  0. Pre-release verification: run `./tools/check-mod.py <mod-name> --strict` and `./tools/test-mod.py <mod-name> --all-profiles` (for mods with `tests/profiles/`).
   1. Version finalization (`info.json`) + changelog finalization (`changelog.txt`) + commit
   2. Git tagging the release commit
   3. Upload/publish to the Mod Portal (`./tools/mod-portal.py`)

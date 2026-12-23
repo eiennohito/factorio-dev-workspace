@@ -1,0 +1,1 @@
+-- Minimal empty scenario for --test-scenario runs (bypasses base/freeplay).

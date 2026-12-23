@@ -1,0 +1,11 @@
+{
+  "name": "workspace-test-harness",
+  "version": "0.1.0",
+  "title": "Workspace Test Harness",
+  "author": "local",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base >= 2.1"
+  ],
+  "description": "Local non-portal development mod providing the shared test runner library and /ws-test command for workspace mods."
+}

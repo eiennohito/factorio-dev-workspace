@@ -24,6 +24,7 @@ from pathlib import Path
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 MODS_DIR = WORKSPACE_ROOT / "mods"
+DEV_MODS_DIR = WORKSPACE_ROOT / "dev-mods"
 API_CACHE_DIR = WORKSPACE_ROOT / ".cache" / "factorio-api"
 STUBS_DIR = API_CACHE_DIR / "stubs"
 LUARC_PATH = WORKSPACE_ROOT / ".luarc.json"
@@ -158,9 +159,10 @@ def resolve_mod_dir(name: str) -> Path:
     p = Path(name)
     if p.is_dir() and (p / "info.json").is_file():
         return p.resolve()
-    candidate = MODS_DIR / name
-    if candidate.is_dir():
-        return candidate
+    for base_dir in (MODS_DIR, DEV_MODS_DIR):
+        candidate = base_dir / name
+        if candidate.is_dir():
+            return candidate
     print(f"Error: mod directory not found for '{name}'", file=sys.stderr)
     sys.exit(1)
 
@@ -388,9 +390,15 @@ def main():
 
     run_typecheck = not args.no_typecheck
     if args.all:
-        mod_dirs = sorted(p for p in MODS_DIR.iterdir() if p.is_dir() and (p / "info.json").is_file())
+        mod_dirs = []
+        for base_dir in (MODS_DIR, DEV_MODS_DIR):
+            if base_dir.is_dir():
+                mod_dirs.extend(
+                    p for p in sorted(base_dir.iterdir())
+                    if p.is_dir() and (p / "info.json").is_file()
+                )
         if not mod_dirs:
-            print("No mods found in mods/.")
+            print("No mods found in mods/ or dev-mods/.")
             return
         ok = all(check_mod(d, run_typecheck=run_typecheck, strict=args.strict) for d in mod_dirs)
         sys.exit(0 if ok else 1)
